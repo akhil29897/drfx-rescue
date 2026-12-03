@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""drfx-rescue: guided backup of DaVinci Resolve template packs.
+
+    ./drfx-rescue                 walks you through every step, asking before each one
+    ./drfx-rescue check [archive] checks an archive against the Resolve that is open now
+
+Options for the guided mode:
+    --templates <folder>   Resolve's Fusion Templates folder, if not the default
+"""
+import json
+import os
+import subprocess
+import sys
+import zipfile
+from collections import Counter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS = os.path.join(HERE, "scripts")
+DEFAULT_TEMPLATES = [
+    "~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Templates",
+    "~/Library/Containers/com.blackmagic-design.DaVinciResolveAppStore/Data/Library/"
+    "Application Support/Fusion/Templates",
+]
+
+
+def ask(question, default=""):
+    hint = f" [{default}]" if default else ""
+    try:
+        answer = input(f"{question}{hint}: ").strip()
+    except EOFError:
+        answer = ""
+    return answer or default
+
+
+def confirm(question, default=True):
+    a = ask(question + (" (Y/n)" if default else " (y/N)")).lower()
+    return default if not a else a.startswith("y")
+
+
+def run(cmd):
+    print("\n$ " + " ".join(f'"{c}"' if " " in c else c for c in cmd), flush=True)
+    if subprocess.call(cmd) != 0:
+        sys.exit("\nThat step failed. Nothing installed was changed. See the message above, "
+                 "or docs/troubleshooting.md.")
+
+
+def py(script, *args):
+    run([sys.executable, "-I", os.path.join(SCRIPTS, script), *args])
+
+
+def vendors_in(templates):
+    """Vendor folder names found inside installed packs, with pack counts."""
+    counts = Counter()
+    for root, _, files in os.walk(templates):
+        for f in files:
+            if not f.lower().endswith(".drfx"):
+                continue
+            try:
+                names = zipfile.ZipFile(os.path.join(root, f)).namelist()
+            except zipfile.BadZipFile:
+                continue
+            found = {n.split("/")[2] for n in names if n.startswith("Edit/") and len(n.split("/")) > 3}
+            counts.update(found)
+    return counts.most_common()
+
+
+def find_templates(given):
+    for t in ([given] if given else []) + DEFAULT_TEMPLATES:
+        t = os.path.expanduser(t)
+        if os.path.isdir(t):
+            return t
+    t = os.path.expanduser(ask("Where is Resolve's Fusion Templates folder?"))
+    if not os.path.isdir(t):
+        sys.exit(f"Not a folder: {t}")
+    return t
+
+
+def check(argv):
+    archive = argv[0] if argv else ask("Archive folder", os.path.expanduser("~/Desktop/MotionVFX Archive"))
+    run([sys.executable, os.path.join(SCRIPTS, "check_resolve.py"), "--archive", os.path.expanduser(archive)])
+
+
+def guided(argv):
+    given = argv[argv.index("--templates") + 1] if "--templates" in argv else None
+    print("drfx-rescue backs up template packs installed in DaVinci Resolve.")
+    print("It only reads the installed packs. It asks before each step.\n")
+
+    templates = find_templates(given)
+    print(f"Templates folder: {templates}")
+    vendors = vendors_in(templates)
+    if not vendors:
+        sys.exit("No template packs (.drfx) found there.")
+    print("\nVendors found in your packs:")
+    for i, (v, n) in enumerate(vendors, 1):
+        print(f"  {i}. {v} ({n} pack{'s' if n != 1 else ''})")
+    names = [v for v, _ in vendors]
+    default = str(names.index("MotionVFX") + 1) if "MotionVFX" in names else "1"
+    pick = ask("Which vendor? Number or name", default)
+    vendor = names[int(pick) - 1] if pick.isdigit() and 0 < int(pick) <= len(names) else pick
+    if vendor not in names:
+        sys.exit(f"No packs from '{vendor}'.")
+
+    archive = os.path.expanduser(ask("Save the archive to", f"~/Desktop/{vendor} Archive"))
+    have = os.path.exists(os.path.join(archive, "archive.json"))
+
+    # Steps 1 to 4
+    if have and not confirm("An archive is already there. Back up again into a new folder?", False):
+        print("Keeping the existing archive.")
+    else:
+        if have:
+            archive = os.path.expanduser(ask("New archive folder", archive + " 2"))
+        py("archive.py", "--out", archive, "--vendor", vendor, "--templates", templates, "--dry-run")
+        extra = []
+        motion = os.path.expanduser("~/Movies/Motion Templates.localized")
+        if vendor == "MotionVFX" and os.path.isdir(motion) and \
+                confirm("Also keep the MotionVFX Final Cut/Motion templates on this Mac?", False):
+            extra.append("--motion-templates")
+        if not confirm(f"Back up these packs to {archive}?"):
+            sys.exit("Stopped. Nothing was copied.")
+        run(["zsh", os.path.join(SCRIPTS, "rescue.sh"), archive, "--vendor", vendor, "--templates", templates, *extra])
+
+    # Steps 5 to 7
+    print("\nNext, optional: an installer disk image with a Mac app (Template Library) that installs")
+    print("and manages these packs, and can sort them into folders inside Resolve.")
+    if confirm("Build the installer disk image?", False):
+        groups = os.path.join(archive, "groups.json")
+        if not os.path.exists(groups):
+            base = os.path.join(HERE, "groups", vendor.lower() + ".json")
+            py("make_groups.py", archive, "--out", groups, *(["--base", base] if os.path.exists(base) else []))
+        print(f"\nThe folders above come from {groups}.")
+        print("To change them, edit that file now (it is plain text), save it, then come back here.")
+        ask("Press Return to build")
+        run(["zsh", os.path.join(SCRIPTS, "build_dmg.sh"), archive, groups])
+        dmg = os.path.join(archive, f"{json.load(open(groups)).get('vendor', vendor)} Library.dmg")
+        if confirm("Try the installer in a sandbox now? It uses a RAM disk and does not touch Resolve.", False):
+            run(["zsh", os.path.join(SCRIPTS, "sandbox.sh"), dmg])
+            print("Close the sandbox later with:  scripts/sandbox.sh --close")
+        print(f"\nTo install for real: quit Resolve, open {os.path.basename(dmg)}, drag Template Library")
+        print("to Applications, open it and install one pack first. Read Me First.txt on the disk has the rest.")
+
+    print(f"\nDone. Browse every template: {os.path.join(archive, 'index.html')}")
+    print(f"After each Resolve update, run:  ./drfx-rescue check \"{archive}\"")
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if args[:1] in (["-h"], ["--help"]):
+        print(__doc__)
+    elif args[:1] == ["check"]:
+        check(args[1:])
+    else:
+        guided(args)

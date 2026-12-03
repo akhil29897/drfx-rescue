@@ -1,0 +1,95 @@
+{
+  "vendor": "MotionVFX",
+  "display_names": {
+    "mTuber3": "mTuber 3",
+    "mTuber4": "mTuber 4",
+    "mTitleFilm": "mTitle Film",
+    "mTransitionZoomDV": "mTransition Zoom DV",
+    "mMusic_Video": "mMusic Video 1",
+    "mHelloDV": "mHello DV",
+    "mTitle_Hype": "mTitle Hype",
+    "mIntro_2": "mIntro 2",
+    "mTransition_Luma": "mTransition Luma",
+    "Stand_with_Ukraine": "Stand with Ukraine"
+  },
+  "groups": {
+    "Titles & Text": [
+      "mTitle Mega Pack",
+      "mTitle Refined",
+      "mTitle Restyle",
+      "mTitleFilm",
+      "mTitle_Hype",
+      "mTitle Cinematic 2",
+      "mLowers Universal",
+      "mEssentials Handwritten",
+      "mHello 3D",
+      "mMessage 3",
+      "Stand_with_Ukraine"
+    ],
+    "Logos & Intros": [
+      "mLogo Channel",
+      "mLogo Cinematic 2",
+      "mIntro Vibrant",
+      "mIntro_2"
+    ],
+    "Transitions": [
+      "mTransition Fade",
+      "mTransition Film Roll",
+      "mTransition Light Wipe",
+      "mTransition Movie",
+      "mTransition Music Video",
+      "mTransition Paper Rip",
+      "mTransitionZoomDV",
+      "mTransition_Luma",
+      "mReveal"
+    ],
+    "Film Looks & Styles": [
+      "mStyle 8mm",
+      "mStyle Cinematic",
+      "mStyle Newspaper",
+      "mStyle Old Money",
+      "mStyle VCR",
+      "mAnalog",
+      "mRestyle",
+      "mRestyle 2",
+      "Oldie But Goldie",
+      "mHelloDV",
+      "mMatrix"
+    ],
+    "Creator & Social": [
+      "mTuber3",
+      "mTuber4",
+      "mReels",
+      "mPodcast",
+      "mVertical",
+      "mShowtime Challenge 2024",
+      "mResolveCon"
+    ],
+    "Explainers & Business": [
+      "mHowTo",
+      "mTutorial",
+      "mKeynote 2",
+      "mPresentation",
+      "mProduct",
+      "mScience",
+      "mWorkspace",
+      "mCallouts Clean",
+      "mBoard"
+    ],
+    "Story Themes": [
+      "mDocumentary",
+      "mDrama",
+      "mJourney",
+      "mWedding",
+      "mScrapbook",
+      "mCollage",
+      "mMusic_Video",
+      "mMusic Video 2",
+      "mMusic Video 3"
+    ],
+    "Camera & Motion Tools": [
+      "mCamRig",
+      "mMovements"
+    ]
+  }
+}

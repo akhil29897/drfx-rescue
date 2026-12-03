@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MotionVFX Archive</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e3e1dc;
+    --accent: #2f5d8a; --soft: #eef2f6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+  header { padding: 28px 32px 12px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; flex-wrap: wrap;
+    padding: 12px 32px; background: rgba(246,245,242,.94); backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line); }
+  input, select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: #fff; color: var(--ink); }
+  input[type=search] { flex: 1 1 320px; }
+  input:focus-visible, select:focus-visible, button:focus-visible, .card:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px; }
+  #count { align-self: center; color: var(--muted); margin-left: auto; }
+  main { padding: 20px 32px 60px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    cursor: pointer; text-align: left; padding: 0; font: inherit; color: inherit; }
+  .card:hover { border-color: #c9c6bf; }
+  .card.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .thumb { aspect-ratio: 16/9; background: #2a2a28; display: block; width: 100%; object-fit: contain; }
+  .meta { padding: 9px 11px 11px; }
+  .name { font-weight: 600; }
+  .small { color: var(--muted); font-size: 12.5px; }
+  #more { display: block; margin: 24px auto 0; padding: 9px 18px; border-radius: 8px; border: 1px solid var(--line);
+    background: #fff; font: inherit; cursor: pointer; }
+  aside { position: fixed; top: 0; right: 0; bottom: 0; width: min(760px, 100%); background: #fff;
+    border-left: 1px solid var(--line); overflow: auto; padding: 24px 28px 60px; transform: translateX(100%);
+    transition: transform .2s ease; z-index: 10; box-shadow: -12px 0 30px rgba(0,0,0,.06); }
+  aside.open { transform: none; }
+  @media (prefers-reduced-motion: reduce) { aside { transition: none; } }
+  aside h2 { margin: 0 0 2px; font-size: 19px; font-weight: 600; }
+  aside h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+    margin: 26px 0 8px; font-weight: 600; }
+  aside img { width: 100%; border-radius: 8px; background: #2a2a28; margin: 14px 0 4px; }
+  #close { position: sticky; top: 0; float: right; border: 1px solid var(--line); background: #fff;
+    border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  code, .mono { font-family: "SF Mono", Menlo, monospace; font-size: 12px; word-break: break-all; }
+  .path { background: var(--soft); padding: 8px 10px; border-radius: 6px; margin: 4px 0; }
+  details summary { cursor: pointer; color: var(--accent); margin: 6px 0; }
+  .tag { display: inline-block; background: var(--soft); border-radius: 5px; padding: 1px 6px; margin: 2px 4px 2px 0;
+    font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MotionVFX Archive</h1>
+  <div class="sub" id="summary"></div>
+</header>
+<div class="bar" role="search">
+  <input type="search" id="q" placeholder="Search name, pack, font, node type" aria-label="Search templates">
+  <select id="pack" aria-label="Pack"><option value="">All packs</option></select>
+  <select id="cat" aria-label="Type"><option value="">All types</option>
+    <option>Titles</option><option>Effects</option><option>Transitions</option></select>
+  <span id="count"></span>
+</div>
+<main>
+  <div class="grid" id="grid"></div>
+  <button id="more" hidden>Show more</button>
+</main>
+<aside id="panel" aria-label="Template details"><button id="close">Close</button><div id="detail"></div></aside>
+
+<script src="index/catalog.js"></script>
+<script>
+const C = window.CATALOG;   // [pack, category, group, name, thumb, controls, nodes, fonts, exprs, plugins]
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const url = p => p ? p.split("/").map(encodeURIComponent).join("/") : "";
+const PAGE = 240;
+let shown = 0, hits = [], selected = null;
+
+const packs = [...new Set(C.map(r => r[0]))].sort();
+packs.forEach(p => $("#pack").insertAdjacentHTML("beforeend", `<option>${esc(p)}</option>`));
+$("#summary").textContent = `${C.length.toLocaleString()} templates in ${packs.length} packs. ` +
+  `Each opens to its controls and defaults, fonts, expressions, media and full node graph.`;
+const hay = C.map(r => [r[0], r[2], r[3], r[7].join(" "), r[9].join(" ")].join(" ").toLowerCase());
+
+function card(i) {
+  const r = C[i];
+  return `<button class="card" data-i="${i}">` +
+    (r[4] ? `<img class="thumb" loading="lazy" alt="" src="${url(r[4])}">` : `<div class="thumb"></div>`) +
+    `<div class="meta"><div class="name">${esc(r[3])}</div>` +
+    `<div class="small">${esc(r[0])} · ${esc(r[1])}</div></div></button>`;
+}
+function filter() {
+  const words = $("#q").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const p = $("#pack").value, c = $("#cat").value;
+  hits = [];
+  C.forEach((r, i) => {
+    if (p && r[0] !== p) return;
+    if (c && r[1] !== c) return;
+    if (words.every(w => hay[i].includes(w))) hits.push(i);
+  });
+  shown = 0; $("#grid").innerHTML = ""; more();
+  $("#count").textContent = `${hits.length.toLocaleString()} shown`;
+}
+function more() {
+  $("#grid").insertAdjacentHTML("beforeend", hits.slice(shown, shown + PAGE).map(card).join(""));
+  shown = Math.min(shown + PAGE, hits.length);
+  $("#more").hidden = shown >= hits.length;
+}
+function table(head, rows, fmt) {
+  if (!rows.length) return `<p class="small">None.</p>`;
+  return `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr>${r.map((v, j) => `<td${fmt && fmt[j] ? ' class="mono"' : ""}>${esc(v)}</td>`).join("")}</tr>`).join("") +
+    `</tbody></table>`;
+}
+window.__detail = d => {
+  const r = C[selected];
+  const plugins = r[9].length ? r[9].map(t => `<span class="tag mono">${esc(t)}</span>`).join("") : "";
+  $("#detail").innerHTML =
+    `<h2>${esc(r[3])}</h2><div class="small">${esc(r[0])} · ${esc(r[1])}${r[2] ? " · " + esc(r[2]) : ""}</div>` +
+    (r[4] ? `<img alt="" src="${url(r[4])}">` : "") +
+    `<h3>Files</h3><div class="path mono">${esc(d.file)}</div><div class="path mono">${esc(d.spec)}</div>` +
+    `<p class="small">The .setting file is the template itself in plain text. The JSON spec holds every node input.</p>` +
+    `<h3>Published controls (${d.controls.length})</h3>` +
+    table(["Label", "Page", "Drives", "Macro default", "Value inside", "How"], d.controls, [0,0,1,1,1,0]) +
+    `<h3>Fonts (${d.fonts.length})</h3>` + table(["Family", "Style", "Node", "Text"], d.fonts) +
+    `<h3>Expressions (${d.expressions.length})</h3>` + table(["Node", "Input", "Expression"], d.expressions, [0,0,1]) +
+    `<h3>Media (${d.media.length})</h3>` + table(["Node", "File"], d.media, [0,1]) +
+    (plugins ? `<h3>Plug-ins and Fuses</h3>${plugins}` : "") +
+    `<h3>Nodes (${d.nodes.length})</h3><details><summary>Show all nodes</summary>` +
+    table(["Name", "Type", "Kind", "Inside group"], d.nodes, [1,1,0,1]) + `</details>` +
+    `<h3>Connections (${d.edges.length})</h3><details><summary>Show all connections</summary>` +
+    table(["From", "Output", "To", "Input"], d.edges, [1,0,1,0]) + `</details>`;
+  $("#panel").scrollTop = 0;
+};
+function open(i) {
+  document.querySelectorAll(".card.sel").forEach(e => e.classList.remove("sel"));
+  const el = document.querySelector(`.card[data-i="${i}"]`); if (el) el.classList.add("sel");
+  selected = i;
+  $("#detail").innerHTML = `<p class="small">Loading…</p>`;
+  $("#panel").classList.add("open");
+  const s = document.createElement("script");
+  s.src = `index/detail/${i}.js`; s.onload = () => s.remove();
+  document.body.appendChild(s);
+}
+$("#grid").addEventListener("click", e => { const c = e.target.closest(".card"); if (c) open(+c.dataset.i); });
+$("#close").onclick = () => $("#panel").classList.remove("open");
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#panel").classList.remove("open"); });
+$("#more").onclick = more;
+let t; $("#q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(filter, 120); });
+$("#pack").onchange = filter; $("#cat").onchange = filter;
+filter();
+</script>
+</body>
+</html>

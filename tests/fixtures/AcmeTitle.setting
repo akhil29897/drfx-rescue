@@ -1,0 +1,83 @@
+{
+	Tools = ordered() {
+		AcmeTitle = MacroOperator {
+			CtrlWZoom = false,
+			Inputs = ordered() {
+				Text = InstanceInput {
+					SourceOp = "Text1",
+					Source = "StyledText",
+					Name = "Headline",
+					Page = "Text",
+					Default = "Hello \"world\"",
+				},
+				Size = InstanceInput {
+					SourceOp = "Text1",
+					Source = "Size",
+					Default = 0.08,
+				},
+				Center = InstanceInput {
+					SourceOp = "Text1",
+					Source = "Center",
+					DefaultX = 0.5,
+					DefaultY = 0.5,
+				},
+				Opacity = InstanceInput {
+					SourceOp = "Merge1",
+					Source = "Blend",
+				},
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput {
+					SourceOp = "Merge1",
+					Source = "Output",
+				}
+			},
+			ViewInfo = GroupInfo { Pos = { 0, 0 } },
+			Tools = ordered() {
+				Text1 = TextPlus {
+					Inputs = {
+						StyledText = Input { Value = "Hello \"world\"", },
+						Font = Input { Value = "Helvetica", },
+						Style = Input { Value = "Bold", },
+						Size = Input { Value = 0.08, },
+						Center = Input { Expression = "Point(0.5, 0.5 + time * 0.001)", },
+						Tracking = Input { SourceOp = "Text1Tracking", Source = "Value", },
+					},
+					ViewInfo = OperatorInfo { Pos = { 0, 0 } },
+					UserControls = ordered() {
+						Wobble = { LINKS_Name = "Wobble", INPID_InputControl = "SliderControl", INP_Default = 0, },
+					},
+				},
+				Text1Tracking = BezierSpline {
+					SplineColor = { Red = 1, Green = 0, Blue = 0 },
+					KeyFrames = {
+						[0] = { 1, RH = { 10, 1.2 }, Flags = { Linear = true } },
+						[30] = { 1.5, LH = { 20, 1.3 } },
+					}
+				},
+				Grain1 = Loader {
+					Clips = {
+						Clip {
+							ID = "Clip1",
+							Filename = "Setting:../media/grain.png",
+							Length = 1,
+						}
+					},
+					ViewInfo = OperatorInfo { Pos = { 110, 0 } },
+				},
+				Glow1 = ofx.com.blackmagicdesign.resolvefx.Glow {
+					Inputs = { Source = Input { SourceOp = "Grain1", Source = "Output", }, },
+				},
+				Merge1 = Merge {
+					Inputs = {
+						Background = Input { SourceOp = "Text1", Source = "Output", },
+						Foreground = Input { SourceOp = "Glow1", Source = "Output", },
+						Blend = Input { Value = -0.25e1, },
+					},
+					ViewInfo = OperatorInfo { Pos = { 220, 0 } },
+				},
+			},
+		}
+	},
+	ActiveTool = "AcmeTitle"
+}

@@ -1,0 +1,8 @@
+# Archives and disk images hold vendor content: never commit them
+*Archive/
+*.dmg
+*.drfx
+build/
+__pycache__/
+*.pyc
+.DS_Store

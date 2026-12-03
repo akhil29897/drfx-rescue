@@ -1,0 +1,36 @@
+{VENDOR} Library
+
+This disk holds your {PACKS} {VENDOR} packs for DaVinci Resolve ({TEMPLATES}
+templates), the fonts they use, and Template Library, the app that installs
+and manages them.
+
+TO INSTALL
+1. Quit DaVinci Resolve. The app will not change anything while Resolve is open.
+2. Drag Template Library onto the Applications shortcut, then open it.
+   The first time, right-click it and choose Open (it is not from the App Store).
+3. Keep this disk open (mounted) while you use the app. It reads the packs from here.
+4. Click Install All (the arrow-into-tray button), or install packs one by one.
+5. Open Resolve. Titles, Effects and Transitions now show:
+   {VENDOR} > {EXAMPLE}, and so on.
+
+THE GROUPS
+   {GROUPS}
+
+SAFE TO SWITCH
+- Grouped packs contain the exact same templates as the originals. Only the
+  folders around them changed.
+- Templates already on your timelines keep working: every image stays in its
+  original place inside the pack.
+- To go back, choose Library > Use Original Layout for All Packs.
+- Replaced or removed packs go to the Trash. Empty it to get the space back.
+
+AFTER A RESOLVE UPDATE
+   Open Resolve, then in Template Library choose Library > Check Resolve.
+   It lists missing nodes, packs or fonts. When all is well, click
+   Save This Resolve as Baseline.
+
+Inside Library: Grouped packs, Original packs, Fonts, the template catalog,
+and the checker script.
+
+Made with drfx-rescue. Your own backup for your own use: do not share the
+packs or fonts on this disk.

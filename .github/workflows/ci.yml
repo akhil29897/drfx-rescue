@@ -1,0 +1,27 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Unit and pipeline tests (synthetic packs)
+        run: python3 -m unittest discover -s tests -v
+      - name: Full pipeline and disk image on synthetic packs
+        run: |
+          set -e
+          T="$RUNNER_TEMP/t"
+          python3 -I tests/fixtures/make_fixture.py "$T/Templates"
+          scripts/rescue.sh "$T/Acme" --vendor Acme --templates "$T/Templates"
+          python3 -I scripts/make_groups.py "$T/Acme" --out "$T/Acme/groups.json"
+          scripts/build_dmg.sh "$T/Acme" "$T/Acme/groups.json"
+          test -f "$T/Acme/Acme Library.dmg"
+          lipo -archs "$(hdiutil attach -readonly -nobrowse "$T/Acme/Acme Library.dmg" | awk -F'\t' '/\/Volumes\//{print $NF}' | tail -1)/Template Library.app/Contents/MacOS/Template Library"
+      - name: Guided runner, answers piped in
+        run: |
+          set -e
+          T="$RUNNER_TEMP/g"
+          python3 -I tests/fixtures/make_fixture.py "$T/Templates"
+          printf 'Acme\n%s\ny\ny\n\nn\n' "$T/Acme Archive" | python3 drfx-rescue --templates "$T/Templates"
+          test -f "$T/Acme Archive/index.html"
+          test -f "$T/Acme Archive/Acme Library.dmg"
